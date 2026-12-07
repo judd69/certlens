@@ -1,3 +1,8 @@
 build/
 lib/
 *.class
+
+# Derived from committed PEMs by ./build.sh — not committed.
+examples/soon-expiring.der
+examples/example.jks
+test/fixtures/keystore.jks
