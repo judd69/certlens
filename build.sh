@@ -19,6 +19,28 @@ JUNIT_JAR="lib/junit-platform-console-standalone-1.11.4.jar"
 
 rm -rf build
 mkdir -p build/classes build/test-classes
+
+# Derived files are not committed: the DER example, the example keystore,
+# and the keystore test fixture. Rebuild any that are missing from the
+# committed PEM files, so a fresh clone passes the full test suite.
+# keytool ships with the JDK; no other tool is needed.
+if [ ! -f test/fixtures/keystore.jks ]; then
+  echo "== derive test/fixtures/keystore.jks from the committed fixtures =="
+  keytool -importcert -alias ca -file test/fixtures/ca.pem \
+    -keystore test/fixtures/keystore.jks -storepass changeit -noprompt
+  keytool -importcert -alias leaf -file test/fixtures/leaf.pem \
+    -keystore test/fixtures/keystore.jks -storepass changeit -noprompt
+fi
+if [ ! -f examples/soon-expiring.der ] || [ ! -f examples/example.jks ]; then
+  echo "== derive DER + keystore examples from soon-expiring.pem =="
+  keytool -importcert -alias soon -file examples/soon-expiring.pem \
+    -keystore build/tmp-keystore.jks -storepass changeit -noprompt
+  [ -f examples/soon-expiring.der ] || keytool -exportcert -alias soon \
+    -file examples/soon-expiring.der -keystore build/tmp-keystore.jks \
+    -storepass changeit -noprompt
+  [ -f examples/example.jks ] || cp build/tmp-keystore.jks examples/example.jks
+  rm -f build/tmp-keystore.jks
+fi
 echo "== compile =="
 find src -name '*.java' > build/sources.txt
 javac -d build/classes @build/sources.txt
